@@ -1,0 +1,202 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Play, Pause, Maximize, Volume2, VolumeX, ChevronRight, Video } from "lucide-react";
+
+interface VideoData {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  thumbnail: string;
+}
+
+const VIDEOS: VideoData[] = [
+  {
+    id: "v1",
+    title: "Eco de la Selva",
+    description: "Un viaje visual a través de la densa jungla revelando la vida en su forma más pura.",
+    url: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    thumbnail: "https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?auto=format&fit=crop&q=80&w=800",
+  },
+  {
+    id: "v2",
+    title: "Mecánica Estelar",
+    description: "Una exploración abstracta de la tecnología y el espacio exterior en una danza de metal y luz.",
+    url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    thumbnail: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800",
+  },
+  {
+    id: "v3",
+    title: "Horizonte Urbano",
+    description: "El pulso de la ciudad moderna capturado en momentos de calma y movimiento frenético.",
+    url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    thumbnail: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&q=80&w=800",
+  },
+];
+
+export default function App() {
+  const [selectedVideo, setSelectedVideo] = useState<VideoData>(VIDEOS[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.load();
+      if (isPlaying) {
+        videoRef.current.play().catch(() => setIsPlaying(false));
+      }
+    }
+  }, [selectedVideo]);
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  const toggleMute = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  const handleFullscreen = () => {
+    if (videoRef.current) {
+      if (videoRef.current.requestFullscreen) {
+        videoRef.current.requestFullscreen();
+      }
+    }
+  };
+
+  return (
+    <div className="min-h-screen relative overflow-hidden selection:bg-cyan-400/30">
+      <div className="mesh-bg" />
+      
+      <div className="relative w-full h-full min-h-screen p-6 lg:p-10 flex flex-col items-center">
+        {/* Header */}
+        <header className="w-full max-w-[1200px] flex justify-between items-center mb-10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-400/20">
+              <Video size={20} className="text-slate-900" />
+            </div>
+            <h1 className="text-2xl font-bold text-white tracking-tight">
+              Lumina<span className="text-cyan-400">Stream</span>
+            </h1>
+          </div>
+          <nav className="hidden md:flex gap-8 text-sm font-medium text-slate-400">
+            <span className="text-white border-b-2 border-cyan-400 pb-1 cursor-pointer">Gallery</span>
+            <span className="hover:text-white transition-colors cursor-pointer">Favorites</span>
+            <span className="hover:text-white transition-colors cursor-pointer">Collections</span>
+          </nav>
+          <button className="px-5 py-2 glass-panel rounded-full text-xs font-semibold uppercase tracking-widest hover:bg-white/10 transition-all duration-300">
+            Premium
+          </button>
+        </header>
+
+        {/* Main Content */}
+        <main className="w-full max-w-[1000px] flex-grow flex flex-col items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedVideo.id}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.05 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full glass-panel rounded-[2rem] aspect-video relative overflow-hidden group shadow-2xl"
+            >
+              <video
+                ref={videoRef}
+                src={selectedVideo.url}
+                className="w-full h-full object-cover"
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onClick={togglePlay}
+              />
+
+              {/* Player Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-6">
+                    <button onClick={togglePlay} className="text-white hover:text-cyan-400 transition-colors">
+                      {isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
+                    </button>
+                    <button onClick={toggleMute} className="text-white hover:text-cyan-400 transition-colors">
+                      {isMuted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+                    </button>
+                  </div>
+                  <button onClick={handleFullscreen} className="text-white hover:text-cyan-400 transition-colors">
+                    <Maximize size={24} />
+                  </button>
+                </div>
+              </div>
+
+              {!isPlaying && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <button 
+                    onClick={togglePlay}
+                    className="w-24 h-24 rounded-full glass-panel flex items-center justify-center cursor-pointer hover:scale-105 transition-transform group/play"
+                  >
+                    <Play size={40} className="text-white group-hover/play:text-cyan-400 transition-colors" fill="currentColor" />
+                  </button>
+                  
+                  <div className="absolute bottom-8 left-8 text-left">
+                    <div className="flex items-center gap-2 mb-2">
+                       <span className="px-2 py-0.5 rounded bg-cyan-400 text-[10px] font-bold text-slate-900 uppercase">4K HDR</span>
+                       <span className="text-slate-400 text-xs font-medium">• Now Streaming</span>
+                    </div>
+                    <h2 className="text-4xl font-light text-white mb-1 tracking-tight">
+                      {selectedVideo.title}
+                    </h2>
+                    <p className="text-slate-400 text-sm max-w-md line-clamp-1">
+                      {selectedVideo.description}
+                    </p>
+                  </div>
+                  
+                  <div className="absolute top-6 right-6 px-4 py-2 rounded-full glass-panel text-white text-[10px] font-mono uppercase tracking-[0.2em]">
+                    Sample Playback
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        {/* Navigation Grid */}
+        <footer className="w-full max-w-[1000px] grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pb-10">
+          {VIDEOS.map((video) => (
+            <button
+              key={video.id}
+              onClick={() => setSelectedVideo(video)}
+              className={`glass-panel p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all duration-300 group hover:bg-white/5 ${
+                selectedVideo.id === video.id ? "active-glass scale-[1.02]" : "opacity-70 hover:opacity-100"
+              }`}
+            >
+              <div className="w-20 h-14 rounded-lg bg-slate-900 overflow-hidden relative border border-white/10 flex-shrink-0">
+                <img src={video.thumbnail} alt="" className="w-full h-full object-cover opacity-60 group-hover:scale-110 transition-transform duration-500" />
+                <div className={`absolute inset-0 bg-gradient-to-tr from-cyan-500/40 to-transparent ${selectedVideo.id === video.id ? 'opacity-100' : 'opacity-0'} transition-opacity`} />
+              </div>
+              <div className="text-left overflow-hidden">
+                <h3 className={`font-semibold text-sm truncate ${selectedVideo.id === video.id ? 'text-cyan-400' : 'text-white'}`}>
+                  {video.title}
+                </h3>
+                <p className="text-slate-500 text-[10px] uppercase tracking-wider font-medium">Video Showcase</p>
+              </div>
+            </button>
+          ))}
+        </footer>
+      </div>
+    </div>
+  );
+}
